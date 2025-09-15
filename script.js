@@ -119,33 +119,27 @@ document.addEventListener("DOMContentLoaded", function () {
           }
       }
 
-      if (verbVal === "57" && nounVal === "63") {
-          // Keep dynamic updating of the 3 boxes as before
-          const outputs = document.querySelectorAll('input[name="breaking"]');
-
-          // After 3 seconds, change PROG and clear others
+      // Handle V57 with any NOUN (including empty/00 for V57E)
+      if (verbVal === "57") {
+          // Set PROG to 64 after a short delay
           setTimeout(() => {
-              // Set PROG to 64
               const progInput = document.querySelector('input[name="prog"]');
               if (progInput) progInput.value = "64";
 
-              // Clear the three output boxes
+              // Clear the three output boxes if any are running
               const outputs = document.querySelectorAll('input[name="breaking"]');
               outputs.forEach(out => out.value = '');
 
+              // Stop any running interval
               if (intervalId) {
                   clearInterval(intervalId);
                   intervalId = null;
                   v06Active = false;
               }
 
-              // REMOVED: Don't clear VERB/NOUN automatically
-              // verbInput.value = '';
-              // nounInput.value = '';
-
-              // Optionally, clear all lights
+              // Clear all lights
               clearAllLights();
-          }, 5000);
+          }, 2000); // 2 second delay - "No change happen on screen though, After sometime auto changes PROG to 64"
       }
 
       if (verbVal === "06" && nounVal === "64") {
@@ -369,8 +363,16 @@ document.addEventListener("DOMContentLoaded", function () {
     if (activeInput === verbInput && verbVal !== '') {
       // VERB was entered first
       pendingVerbValue = verbVal;
-      sequenceState = 'verb_entered';
-      console.log('VERB entered:', verbVal);
+      pendingNounValue = nounVal; // Capture current NOUN value (may be empty)
+      
+      // For V57, we can go straight to ready_for_pro since NOUN is optional
+      if (verbVal === '57') {
+        sequenceState = 'ready_for_pro';
+        console.log('V57 entered - Ready for PRO');
+      } else {
+        sequenceState = 'verb_entered';
+        console.log('VERB entered:', verbVal);
+      }
     } else if (activeInput === nounInput && nounVal !== '' && sequenceState === 'verb_entered') {
       // NOUN was entered after VERB
       pendingNounValue = nounVal;
